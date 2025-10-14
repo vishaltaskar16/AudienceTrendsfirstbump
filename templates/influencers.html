@@ -1,0 +1,466 @@
+{% extends "base.html" %}
+
+{% block title %}Influencers - TrendPulse Pro{% endblock %}
+
+{% block content %}
+<div class="page active">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-users me-2"></i>Influencer Tracking</h2>
+            <p class="text-muted">Monitor top influencers and their impact on trends</p>
+        </div>
+    </div>
+    
+    <!-- Controls Section -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Platform Filter</label>
+                            <select class="form-select" id="platformFilter">
+                                <option value="all">All Platforms</option>
+                                <option value="youtube">YouTube</option>
+                                <option value="instagram">Instagram</option>
+                                <option value="tiktok">TikTok</option>
+                                <option value="twitter">Twitter</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Sort By</label>
+                            <select class="form-select" id="sortBy">
+                                <option value="followers">Followers</option>
+                                <option value="engagement">Engagement Rate</option>
+                                <option value="impact">Impact Score</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-primary" id="applyFilters">
+                                    <i class="fas fa-filter me-2"></i>Apply Filters
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <button class="btn btn-success me-2" id="downloadData">
+                        <i class="fas fa-download me-2"></i>Download Data
+                    </button>
+                    <button class="btn btn-outline-secondary" id="refreshData">
+                        <i class="fas fa-sync-alt me-2"></i>Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Loading Indicator -->
+    <div id="loadingIndicator" class="text-center py-4" style="display: none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Loading influencers data...</p>
+    </div>
+    
+    <!-- Data Display -->
+    <div id="influencersContent">
+        <div class="row">
+            <div class="col-md-8">
+                <!-- Top Influencers Table -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0" id="influencersTitle">Top Influencers</h5>
+                        <span class="badge bg-primary" id="totalCount">0 influencers</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Influencer</th>
+                                        <th>Platform</th>
+                                        <th>Category</th>
+                                        <th>Followers</th>
+                                        <th>Engagement Rate</th>
+                                        <th>Trend Impact</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="influencersTableBody">
+                                    <!-- Dynamic content will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <!-- Platform Distribution -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Platform Distribution</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="platformDistributionChart">
+                            <!-- Chart will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Top Trending Topics -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Top Trending Topics</h5>
+                    </div>
+                    <div class="card-body p-0" id="trendingTopicsList">
+                        <!-- Dynamic content will be loaded here -->
+                    </div>
+                </div>
+                
+                <!-- Recently Added -->
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Recently Added Influencers</h5>
+                    </div>
+                    <div class="card-body p-0" id="recentInfluencersList">
+                        <!-- Dynamic content will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        let currentData = null;
+        
+        // Initialize the page
+        loadInfluencersData();
+        
+        // Event listeners
+        document.getElementById('applyFilters').addEventListener('click', loadInfluencersData);
+        document.getElementById('refreshData').addEventListener('click', function() {
+            // Clear cache and reload
+            fetch('/api/refresh-data')
+                .then(response => response.json())
+                .then(data => {
+                    showNotification('Data refreshed successfully!', 'success');
+                    loadInfluencersData();
+                });
+        });
+        
+        document.getElementById('downloadData').addEventListener('click', downloadInfluencersData);
+        
+        // Load influencers data
+        function loadInfluencersData() {
+            const platformFilter = document.getElementById('platformFilter').value;
+            const sortBy = document.getElementById('sortBy').value;
+            
+            showLoading(true);
+            
+            fetch('/api/influencers-data', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    filter: platformFilter,
+                    sort_by: sortBy
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                showLoading(false);
+                if (data.error) {
+                    showNotification('Error loading influencers data: ' + data.error, 'error');
+                    return;
+                }
+                
+                currentData = data;
+                displayInfluencersData(data);
+            })
+            .catch(error => {
+                showLoading(false);
+                showNotification('Error loading influencers data', 'error');
+                console.error('Error:', error);
+            });
+        }
+        
+        function displayInfluencersData(data) {
+            // Update title and count
+            const platformFilter = document.getElementById('platformFilter').value;
+            const platformText = platformFilter === 'all' ? 'All Platforms' : 
+                                platformFilter.charAt(0).toUpperCase() + platformFilter.slice(1);
+            document.getElementById('influencersTitle').textContent = `Top Influencers - ${platformText}`;
+            document.getElementById('totalCount').textContent = `${data.totalCount} influencers`;
+            
+            // Display influencers table
+            displayInfluencersTable(data.influencers);
+            
+            // Display platform distribution
+            displayPlatformDistribution(data.platformDistribution);
+            
+            // Display trending topics
+            displayTrendingTopics(data.trendingTopics);
+            
+            // Display recent influencers (first 4 from the list)
+            displayRecentInfluencers(data.influencers.slice(0, 4));
+        }
+        
+        function displayInfluencersTable(influencers) {
+            const tbody = document.getElementById('influencersTableBody');
+            tbody.innerHTML = '';
+            
+            if (influencers.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            No influencers found for the selected filters.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            influencers.forEach(influencer => {
+                const formattedFollowers = formatNumber(influencer.followers);
+                const impactClass = getImpactClass(influencer.impact);
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img src="${influencer.avatar}" class="influencer-avatar me-2" alt="${influencer.name}">
+                            <div>
+                                <div class="fw-bold">${influencer.name}</div>
+                                <small class="text-muted">${influencer.handle}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge platform-badge bg-${influencer.platform}">
+                            <i class="fab fa-${influencer.platform} me-1"></i>${influencer.platform.charAt(0).toUpperCase() + influencer.platform.slice(1)}
+                        </span>
+                    </td>
+                    <td>${influencer.category}</td>
+                    <td>${formattedFollowers}</td>
+                    <td>${influencer.engagement_rate}%</td>
+                    <td>
+                        <span class="badge bg-${impactClass}">
+                            ${influencer.impact}
+                        </span>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function displayPlatformDistribution(distribution) {
+            const container = document.getElementById('platformDistributionChart');
+            let html = '';
+            
+            Object.entries(distribution).forEach(([platform, percentage]) => {
+                html += `
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small">
+                                <i class="fab fa-${platform} me-1"></i>
+                                ${platform.charAt(0).toUpperCase() + platform.slice(1)}
+                            </span>
+                            <span class="small fw-bold">${percentage}%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-${platform}" 
+                                 style="width: ${percentage}%" 
+                                 role="progressbar"></div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        function displayTrendingTopics(topics) {
+            const container = document.getElementById('trendingTopicsList');
+            let html = '';
+            
+            topics.forEach(topic => {
+                html += `
+                    <div class="trend-item">
+                        <span class="trend-rank top-3">${topic.rank}</span>
+                        ${topic.name}
+                        <span class="badge bg-${topic.rank <= 3 ? 'success' : 'primary'} float-end">
+                            ${topic.posts}
+                        </span>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        function displayRecentInfluencers(influencers) {
+            const container = document.getElementById('recentInfluencersList');
+            let html = '';
+            
+            influencers.forEach(influencer => {
+                const timeAgo = getRandomTimeAgo();
+                html += `
+                    <div class="trend-item">
+                        <div class="d-flex align-items-center">
+                            <i class="fab fa-${influencer.platform} me-3" style="color: var(--${influencer.platform});"></i>
+                            <div class="flex-grow-1">
+                                <strong>${influencer.name}</strong>
+                                <div class="small text-muted">Added ${timeAgo}</div>
+                            </div>
+                            <span class="badge bg-info">New</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        function downloadInfluencersData() {
+            if (!currentData) {
+                showNotification('No data available to download', 'warning');
+                return;
+            }
+            
+            const dataStr = JSON.stringify(currentData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `influencers_data_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            showNotification('Influencers data downloaded successfully!', 'success');
+        }
+        
+        // Utility functions
+        function formatNumber(num) {
+            if (num >= 1000000) {
+                return (num / 1000000).toFixed(1) + 'M';
+            } else if (num >= 1000) {
+                return (num / 1000).toFixed(1) + 'K';
+            }
+            return num.toString();
+        }
+        
+        function getImpactClass(impact) {
+            switch (impact) {
+                case 'High': return 'success';
+                case 'Medium': return 'warning';
+                case 'Low': return 'secondary';
+                default: return 'secondary';
+            }
+        }
+        
+        function getRandomTimeAgo() {
+            const times = ['2 hours ago', '5 hours ago', '1 day ago', '2 days ago', '3 days ago'];
+            return times[Math.floor(Math.random() * times.length)];
+        }
+        
+        function showLoading(show) {
+            document.getElementById('loadingIndicator').style.display = show ? 'block' : 'none';
+            document.getElementById('influencersContent').style.display = show ? 'none' : 'block';
+        }
+        
+        function showNotification(message, type) {
+            // Simple notification implementation
+            const alertClass = type === 'error' ? 'alert-danger' : 
+                             type === 'warning' ? 'alert-warning' : 'alert-success';
+            
+            const notification = document.createElement('div');
+            notification.className = `alert ${alertClass} alert-dismissible fade show`;
+            notification.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            document.querySelector('.page').insertBefore(notification, document.querySelector('.page').firstChild);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.remove();
+                }
+            }, 5000);
+        }
+    });
+</script>
+
+<style>
+.influencer-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.trend-item {
+    padding: 12px 15px;
+    border-bottom: 1px solid #eee;
+    transition: background-color 0.2s;
+}
+
+.trend-item:hover {
+    background-color: #f8f9fa;
+}
+
+.trend-item:last-child {
+    border-bottom: none;
+}
+
+.trend-rank {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    background: #6c757d;
+    color: white;
+    border-radius: 4px;
+    text-align: center;
+    line-height: 24px;
+    margin-right: 10px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.trend-rank.top-3 {
+    background: var(--primary);
+}
+
+.platform-badge {
+    font-size: 0.75rem;
+}
+
+.bg-youtube { background-color: #ff0000; }
+.bg-instagram { background-color: #e4405f; }
+.bg-tiktok { background-color: #000000; }
+.bg-twitter { background-color: #1da1f2; }
+
+:root {
+    --youtube: #ff0000;
+    --instagram: #e4405f;
+    --tiktok: #000000;
+    --twitter: #1da1f2;
+}
+</style>
+{% endblock %}

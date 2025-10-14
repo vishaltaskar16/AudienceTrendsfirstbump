@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - TrendPulse Pro{% endblock %}
+
+{% block content %}
+<div class="page active">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-cog me-2"></i>Settings</h2>
+            <p class="text-muted">Customize your dashboard and preferences</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body p-0">
+                    <div class="settings-option active">
+                        <i class="fas fa-palette me-2"></i> Appearance
+                    </div>
+                    <div class="settings-option">
+                        <i class="fas fa-bell me-2"></i> Notifications
+                    </div>
+                    <div class="settings-option">
+                        <i class="fas fa-shield-alt me-2"></i> Privacy
+                    </div>
+                    <div class="settings-option">
+                        <i class="fas fa-database me-2"></i> Data Sources
+                    </div>
+                    <div class="settings-option">
+                        <i class="fas fa-plug me-2"></i> Integrations
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <!-- Appearance Settings -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0"><i class="fas fa-palette me-2"></i> Appearance Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Theme</h6>
+                            <div class="d-flex mb-4">
+                                <div class="theme-option theme-light active" data-theme="light"></div>
+                                <div class="theme-option theme-dark" data-theme="dark"></div>
+                                <div class="theme-option theme-blue" data-theme="blue"></div>
+                                <div class="theme-option theme-green" data-theme="green"></div>
+                            </div>
+
+                            <h6>Layout</h6>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="compactMode">
+                                <label class="form-check-label" for="compactMode">Compact Mode</label>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="fixedHeader" checked>
+                                <label class="form-check-label" for="fixedHeader">Fixed Header</label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h6>Dashboard View</h6>
+                            <select class="form-select mb-3">
+                                <option>Default View</option>
+                                <option>Analytics Focus</option>
+                                <option>Trends Focus</option>
+                                <option>Minimal View</option>
+                            </select>
+
+                            <h6>Charts Display</h6>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="animatedCharts" checked>
+                                <label class="form-check-label" for="animatedCharts">Animated Charts</label>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="chartGrid" checked>
+                                <label class="form-check-label" for="chartGrid">Show Grid Lines</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <button class="btn btn-primary">Save Changes</button>
+                    <button class="btn btn-outline-secondary">Reset to Defaults</button>
+                </div>
+            </div>
+
+            <!-- Data Settings -->
+            <div class="card mt-4">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0"><i class="fas fa-database me-2"></i> Data & Refresh Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Data Refresh Interval</label>
+                                <select class="form-select">
+                                    <option>5 minutes</option>
+                                    <option selected>15 minutes</option>
+                                    <option>30 minutes</option>
+                                    <option>1 hour</option>
+                                    <option>Manual only</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Data Retention</label>
+                                <select class="form-select">
+                                    <option>30 days</option>
+                                    <option selected>90 days</option>
+                                    <option>1 year</option>
+                                    <option>Unlimited</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Default Date Range</label>
+                                <select class="form-select">
+                                    <option>Last 7 days</option>
+                                    <option selected>Last 30 days</option>
+                                    <option>Last 90 days</option>
+                                    <option>Custom range</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Export Format</label>
+                                <select class="form-select">
+                                    <option selected>PDF</option>
+                                    <option>Excel</option>
+                                    <option>CSV</option>
+                                    <option>JSON</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <button class="btn btn-primary">Save Settings</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Theme selection
+        const themeOptions = document.querySelectorAll('.theme-option');
+        themeOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                themeOptions.forEach(opt => opt.classList.remove('active'));
+                this.classList.add('active');
+                
+                const theme = this.dataset.theme;
+                console.log('Theme changed to:', theme);
+            });
+        });
+
+        // Settings navigation
+        const settingsOptions = document.querySelectorAll('.settings-option');
+        settingsOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                settingsOptions.forEach(opt => opt.classList.remove('active'));
+                this.classList.add('active');
+                
+                const section = this.textContent.trim();
+                console.log('Switching to section:', section);
+            });
+        });
+    });
+</script>
+{% endblock %}

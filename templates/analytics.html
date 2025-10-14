@@ -1,0 +1,931 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - TrendPulse Pro{% endblock %}
+
+{% block content %}
+<div class="page active">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-chart-bar me-2"></i>Advanced Analytics</h2>
+            <p class="text-muted">Deep dive into performance metrics and insights</p>
+        </div>
+    </div>
+
+    <!-- Audience Input Section -->
+    <div class="card mb-4">
+        <div class="card-header bg-white">
+            <h5 class="card-title mb-0"><i class="fas fa-search me-2"></i>Select Audience for Analytics</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="input-group">
+                        <input type="text" class="form-control form-control-lg" id="audienceInput" 
+                               placeholder="Enter target audience (e.g., Gym lovers, Students, New moms)" 
+                               value="Fitness enthusiasts">
+                        <button class="btn btn-primary btn-lg" type="button" id="analyzeAudience">
+                            <i class="fas fa-chart-line me-2"></i>Generate Analytics
+                        </button>
+                    </div>
+                    <div class="form-text">
+                        Examples: Students, Fitness enthusiasts, Tech professionals, Food bloggers, Travel lovers
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-success w-100 h-100" id="exportReport" disabled>
+                            <i class="fas fa-download me-2"></i>Export Report
+                        </button>
+                        <button class="btn btn-outline-warning" id="refreshData" title="Refresh with latest data">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Date Range Selector -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <div class="d-flex flex-wrap gap-2" id="dateRangeButtons">
+                                <button class="btn btn-outline-primary active" data-days="7">Last 7 days</button>
+                                <button class="btn btn-outline-primary" data-days="30">Last 30 days</button>
+                                <button class="btn btn-outline-primary" data-days="90">Last 90 days</button>
+                                <button class="btn btn-outline-primary" id="customRangeBtn">Custom Range</button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-md-end mt-2 mt-md-0">
+                            <div class="d-flex align-items-center justify-content-end gap-2">
+                                <span class="badge bg-info" id="dataSourceBadge">Live Data</span>
+                                <span class="badge bg-secondary" id="cacheBadge" style="display: none;">Cached</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="text-center py-5" style="display: none;">
+        <div class="spinner-border text-primary mb-3" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p>Generating analytics data...</p>
+        <small class="text-muted">Fetching YouTube data and generating insights...</small>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="text-center py-5">
+        <div class="empty-state-icon mb-3">
+            <i class="fas fa-chart-bar fa-3x text-muted"></i>
+        </div>
+        <h4 class="text-muted">No Analytics Generated</h4>
+        <p class="text-muted">Enter a target audience and click "Generate Analytics" to view insights</p>
+    </div>
+    
+    <div id="analyticsContent" style="display: none;">
+        <div class="row">
+            <div class="col-xl-8 col-lg-7">
+                <!-- Engagement Metrics -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0" id="engagementTitle">Engagement Metrics Over Time</h5>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-filter me-1"></i>Filter
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#" data-metric="engagement">Engagement Rate</a></li>
+                                <li><a class="dropdown-item" href="#" data-metric="growth">Audience Growth</a></li>
+                                <li><a class="dropdown-item" href="#" data-metric="both">Both Metrics</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="engagementChart" height="300"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Platform Comparison -->
+                <div class="row">
+                    <div class="col-md-6 mb-4 mb-md-0">
+                        <div class="card h-100">
+                            <div class="card-header bg-white">
+                                <h5 class="card-title mb-0">Platform Performance</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="platformPerformanceChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-white">
+                                <h5 class="card-title mb-0">Content Type Analysis</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="contentTypeChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- YouTube Videos Section -->
+                <div class="row mt-4" id="youtubeVideosSection" style="display: none;">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header bg-white">
+                                <h5 class="card-title mb-0">
+                                    <i class="fab fa-youtube text-danger me-2"></i>Top YouTube Videos for <span id="videosAudienceName"></span>
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row" id="youtubeVideos">
+                                    <!-- Videos will be populated here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-xl-4 col-lg-5">
+                <!-- Performance Summary -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Performance Summary</h5>
+                    </div>
+                    <div class="card-body" id="performanceSummary">
+                        <!-- Dynamic content will be loaded here -->
+                    </div>
+                </div>
+                
+                <!-- Top Performing Content -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Top Performing Content</h5>
+                    </div>
+                    <div class="card-body p-0" id="topContent">
+                        <!-- Dynamic content will be loaded here -->
+                    </div>
+                </div>
+                
+                <!-- Recommendations -->
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Optimization Recommendations</h5>
+                    </div>
+                    <div class="card-body" id="recommendations">
+                        <!-- Dynamic content will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --youtube: #FF0000;
+        --instagram: #E1306C;
+        --twitter: #1DA1F2;
+        --tiktok: #000000;
+        --facebook: #1877F2;
+        --linkedin: #0A66C2;
+        --whatsapp: #25D366;
+    }
+    
+    .platform-youtube { color: var(--youtube); }
+    .platform-instagram { color: var(--instagram); }
+    .platform-twitter { color: var(--twitter); }
+    .platform-tiktok { color: var(--tiktok); }
+    .platform-facebook { color: var(--facebook); }
+    .platform-linkedin { color: var(--linkedin); }
+    .platform-whatsapp { color: var(--whatsapp); }
+    
+    .metric-card {
+        border-left: 4px solid #4361ee;
+        padding-left: 1rem;
+    }
+    
+    .metric-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #4361ee;
+    }
+    
+    .trend-item {
+        padding: 1rem;
+        border-bottom: 1px solid #eee;
+        transition: background-color 0.2s;
+    }
+    
+    .trend-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .trend-item:last-child {
+        border-bottom: none;
+    }
+
+    .video-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+        border: 1px solid #e9ecef;
+    }
+
+    .video-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .video-thumbnail {
+        width: 100%;
+        height: 120px;
+        object-fit: cover;
+        border-radius: 4px;
+    }
+
+    .empty-state-icon {
+        opacity: 0.5;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        let currentCharts = {};
+        let currentData = null;
+        const analyticsContent = document.getElementById('analyticsContent');
+        const loadingState = document.getElementById('loadingState');
+        const emptyState = document.getElementById('emptyState');
+        const analyzeBtn = document.getElementById('analyzeAudience');
+        const audienceInput = document.getElementById('audienceInput');
+        const exportBtn = document.getElementById('exportReport');
+        const refreshBtn = document.getElementById('refreshData');
+
+        // Analyze audience data
+        analyzeBtn.addEventListener('click', analyzeAudience);
+        audienceInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') analyzeAudience();
+        });
+
+        // Date range buttons
+        document.querySelectorAll('#dateRangeButtons .btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                if (this.id !== 'customRangeBtn') {
+                    document.querySelectorAll('#dateRangeButtons .btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    const days = parseInt(this.getAttribute('data-days'));
+                    if (currentData) {
+                        loadAnalyticsData(currentData.audience, days);
+                    }
+                }
+            });
+        });
+
+        // Export report
+        exportBtn.addEventListener('click', exportReport);
+        
+        // Refresh data
+        refreshBtn.addEventListener('click', refreshData);
+
+        function analyzeAudience() {
+            const audience = audienceInput.value.trim();
+            if (!audience) {
+                alert('Please enter a target audience');
+                return;
+            }
+
+            const days = parseInt(document.querySelector('#dateRangeButtons .btn.active').getAttribute('data-days') || 7);
+            loadAnalyticsData(audience, days);
+        }
+
+        function loadAnalyticsData(audience, days) {
+            showLoadingState();
+            
+            fetch('/api/audience-data', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ audience: audience })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(audienceData => {
+                // Generate analytics data based on audience insights
+                const analyticsData = generateAnalyticsDataFromAudience(audienceData, days);
+                currentData = analyticsData;
+                renderAnalyticsData(analyticsData);
+                hideLoadingState();
+                exportBtn.disabled = false;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                // Use mock data as fallback
+                const mockData = generateMockAnalyticsData(audience, days);
+                currentData = mockData;
+                renderAnalyticsData(mockData);
+                hideLoadingState();
+                exportBtn.disabled = false;
+            });
+        }
+
+        function generateAnalyticsDataFromAudience(audienceData, days) {
+            const audience = audienceData.audience;
+            const youtubeData = audienceData.youtube;
+            const platformData = audienceData.platforms;
+            
+            // Generate time-based data based on audience metrics
+            const timeLabels = generateTimeLabels(days);
+            
+            // Use YouTube engagement rate as base for time series
+            const baseEngagement = youtubeData.engagement_rate;
+            const engagementData = generateTimeSeriesData(timeLabels.length, baseEngagement - 2, baseEngagement + 2);
+            
+            // Use growth trend for audience growth
+            const baseGrowth = youtubeData.growth_trend;
+            const growthData = generateTimeSeriesData(timeLabels.length, baseGrowth - 5, baseGrowth + 5);
+
+            // Calculate platform performance scores
+            const platformPerformance = [
+                {
+                    name: 'youtube',
+                    engagement: youtubeData.engagement_rate * 10,
+                    reach: Math.min(100, youtubeData.search_volume / 10000),
+                    growth: youtubeData.growth_trend * 3,
+                    quality: (youtubeData.engagement_rate * 6 + youtubeData.growth_trend * 2),
+                    roi: (youtubeData.engagement_rate * 4 + youtubeData.growth_trend * 3)
+                },
+                {
+                    name: 'instagram',
+                    engagement: platformData.instagram.engagement_rate * 12,
+                    reach: Math.min(100, platformData.instagram.active_users / 5000),
+                    growth: Math.max(0, platformData.instagram.growth_rate) * 2,
+                    quality: platformData.instagram.demographic_score,
+                    roi: (platformData.instagram.engagement_rate * 3 + platformData.instagram.demographic_score * 0.5)
+                },
+                {
+                    name: 'tiktok',
+                    engagement: platformData.tiktok.engagement_rate * 12,
+                    reach: Math.min(100, platformData.tiktok.active_users / 5000),
+                    growth: Math.max(0, platformData.tiktok.growth_rate) * 2,
+                    quality: platformData.tiktok.demographic_score,
+                    roi: (platformData.tiktok.engagement_rate * 3 + platformData.tiktok.demographic_score * 0.5)
+                }
+            ];
+
+            // Content type performance based on audience
+            const contentTypes = ['Video', 'Images', 'Text', 'Stories', 'Reels', 'Live'];
+            const contentTypePerformance = contentTypes.map((type, index) => ({
+                type: type,
+                engagement: baseEngagement * (0.7 + Math.random() * 0.6) // Varied based on base engagement
+            }));
+
+            // Performance summary based on real data
+            const performanceSummary = [
+                { 
+                    name: 'Engagement Rate', 
+                    value: baseEngagement.toFixed(1) + '%', 
+                    badge: baseEngagement > 5 ? 'success' : baseEngagement > 3 ? 'warning' : 'danger', 
+                    change: baseEngagement > 5 ? '+0.3%' : baseEngagement > 3 ? '+0.1%' : '-0.2%' 
+                },
+                { 
+                    name: 'Audience Growth', 
+                    value: baseGrowth.toFixed(1) + '%', 
+                    badge: baseGrowth > 15 ? 'success' : baseGrowth > 8 ? 'warning' : 'danger', 
+                    change: baseGrowth > 15 ? '+2.1%' : baseGrowth > 8 ? '+0.8%' : '-1.2%' 
+                },
+                { 
+                    name: 'Content Reach', 
+                    value: (youtubeData.search_volume / 1000).toFixed(1) + 'K', 
+                    badge: 'info', 
+                    change: '+8.7%' 
+                },
+                { 
+                    name: 'Video Completion', 
+                    value: Math.min(95, Math.max(40, baseEngagement * 8)) + '%', 
+                    badge: baseEngagement > 5 ? 'success' : 'warning', 
+                    change: baseEngagement > 5 ? '+1.2%' : '-0.8%' 
+                },
+                { 
+                    name: 'Click-through Rate', 
+                    value: (baseEngagement * 0.3).toFixed(1) + '%', 
+                    badge: baseEngagement > 5 ? 'success' : 'danger', 
+                    change: baseEngagement > 5 ? '+0.4%' : '-0.4%' 
+                }
+            ];
+
+            // Top content based on YouTube videos if available
+            const topContent = youtubeData.videos ? youtubeData.videos.slice(0, 4).map((video, index) => ({
+                platform: 'youtube',
+                title: truncateText(video.title, 40),
+                metric: video.viewCount.toLocaleString() + ' views',
+                engagement: ((video.likeCount / video.viewCount) * 100).toFixed(1) + '%'
+            })) : [
+                { platform: 'youtube', title: `${audience} Success Stories`, metric: '245K views', engagement: '8.2%' },
+                { platform: 'instagram', title: `${audience} Daily Tips`, metric: '189K likes', engagement: '7.5%' },
+                { platform: 'twitter', title: `${audience} Community Thread`, metric: '56K retweets', engagement: '9.1%' },
+                { platform: 'tiktok', title: `${audience} Quick Tutorials`, metric: '1.2M views', engagement: '12.3%' }
+            ];
+
+            // Dynamic recommendations based on data
+            const recommendations = generateDynamicRecommendations(audienceData);
+
+            return {
+                audience: audience,
+                timeRange: days,
+                timeLabels: timeLabels,
+                engagementRate: engagementData,
+                audienceGrowth: growthData,
+                platformPerformance: platformPerformance,
+                contentTypePerformance: contentTypePerformance,
+                performanceSummary: performanceSummary,
+                topContent: topContent,
+                recommendations: recommendations,
+                youtubeData: youtubeData,
+                platformData: platformData,
+                dataSource: audienceData.youtube.success ? 'live' : 'mock'
+            };
+        }
+
+        function generateDynamicRecommendations(audienceData) {
+            const youtube = audienceData.youtube;
+            const platforms = audienceData.platforms;
+            const recommendations = [];
+            
+            // YouTube recommendations
+            if (youtube.engagement_rate > 8) {
+                recommendations.push({
+                    type: 'success',
+                    title: 'High YouTube Engagement',
+                    message: `Your audience has ${youtube.engagement_rate}% engagement on YouTube. Consider increasing video frequency.`
+                });
+            } else if (youtube.engagement_rate < 4) {
+                recommendations.push({
+                    type: 'warning',
+                    title: 'Low YouTube Engagement',
+                    message: `Only ${youtube.engagement_rate}% engagement. Try different content formats or posting times.`
+                });
+            }
+
+            // Platform-specific recommendations
+            if (platforms.tiktok.growth_rate > 15) {
+                recommendations.push({
+                    type: 'info',
+                    title: 'TikTok Growth Opportunity',
+                    message: `TikTok shows ${platforms.tiktok.growth_rate}% growth. Expand your presence with short-form video content.`
+                });
+            }
+
+            if (platforms.instagram.engagement_rate > platforms.youtube.engagement_rate) {
+                recommendations.push({
+                    type: 'success',
+                    title: 'Instagram Performance',
+                    message: `Instagram engagement (${platforms.instagram.engagement_rate}%) outperforms YouTube. Focus on visual content.`
+                });
+            }
+
+            // Content recommendations
+            recommendations.push({
+                type: 'info',
+                title: 'Content Strategy',
+                message: `Create more "${audienceData.audience}" focused content based on trending topics in your niche.`
+            });
+
+            return recommendations.slice(0, 3);
+        }
+
+        function generateMockAnalyticsData(audience, days) {
+            const timeLabels = generateTimeLabels(days);
+            const engagementData = generateTimeSeriesData(timeLabels.length, 3, 6);
+            const growthData = generateTimeSeriesData(timeLabels.length, 5, 15);
+            
+            return {
+                audience: audience,
+                timeRange: days,
+                timeLabels: timeLabels,
+                engagementRate: engagementData,
+                audienceGrowth: growthData,
+                platformPerformance: [
+                    { name: 'youtube', engagement: 75, reach: 82, growth: 68, quality: 80, roi: 72 },
+                    { name: 'instagram', engagement: 65, reach: 78, growth: 72, quality: 70, roi: 68 },
+                    { name: 'tiktok', engagement: 82, reach: 65, growth: 85, quality: 75, roi: 80 }
+                ],
+                contentTypePerformance: [
+                    { type: 'Video', engagement: 8.5 }, { type: 'Images', engagement: 6.2 },
+                    { type: 'Text', engagement: 3.8 }, { type: 'Stories', engagement: 7.9 },
+                    { type: 'Reels', engagement: 9.2 }, { type: 'Live', engagement: 10.1 }
+                ],
+                performanceSummary: [
+                    { name: 'Engagement Rate', value: (engagementData[engagementData.length - 1]).toFixed(1) + '%', badge: 'success', change: '+0.3%' },
+                    { name: 'Audience Growth', value: (growthData[growthData.length - 1]).toFixed(1) + '%', badge: 'success', change: '+2.1%' },
+                    { name: 'Content Reach', value: (Math.random() * 2 + 2).toFixed(1) + 'M', badge: 'info', change: '+8.7%' },
+                    { name: 'Video Completion', value: Math.floor(Math.random() * 20 + 60) + '%', badge: 'warning', change: '-1.2%' },
+                    { name: 'Click-through Rate', value: (Math.random() * 1.5 + 1.5).toFixed(1) + '%', badge: 'danger', change: '-0.4%' }
+                ],
+                topContent: [
+                    { platform: 'youtube', title: `${audience} Success Stories`, metric: '245K views', engagement: '8.2%' },
+                    { platform: 'instagram', title: `${audience} Daily Tips`, metric: '189K likes', engagement: '7.5%' },
+                    { platform: 'twitter', title: `${audience} Community Thread`, metric: '56K retweets', engagement: '9.1%' },
+                    { platform: 'tiktok', title: `${audience} Quick Tutorials`, metric: '1.2M views', engagement: '12.3%' }
+                ],
+                recommendations: [
+                    { type: 'success', title: 'Content Timing', message: 'Post during 7-9 PM for 23% higher engagement' },
+                    { type: 'info', title: 'Audience Insight', message: `Your ${audience} audience engages most with tutorial content` },
+                    { type: 'warning', title: 'Growth Opportunity', message: 'Expand to TikTok for 35% new audience reach' }
+                ],
+                dataSource: 'mock'
+            };
+        }
+
+        function generateTimeLabels(days) {
+            const labels = [];
+            const now = new Date();
+            for (let i = days - 1; i >= 0; i--) {
+                const date = new Date(now);
+                date.setDate(date.getDate() - i);
+                if (days <= 7) {
+                    labels.push(date.toLocaleDateString('en-US', { weekday: 'short' }));
+                } else if (days <= 30) {
+                    labels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+                } else {
+                    labels.push(date.toLocaleDateString('en-US', { month: 'short' }));
+                }
+            }
+            return labels;
+        }
+
+        function generateTimeSeriesData(length, min, max) {
+            const data = [];
+            let current = min + Math.random() * (max - min);
+            for (let i = 0; i < length; i++) {
+                current += (Math.random() - 0.5) * 0.5;
+                current = Math.max(min, Math.min(max, current));
+                data.push(parseFloat(current.toFixed(1)));
+            }
+            return data;
+        }
+
+        function renderAnalyticsData(data) {
+            destroyCharts();
+            
+            // Update data source badge
+            const sourceBadge = document.getElementById('dataSourceBadge');
+            const cacheBadge = document.getElementById('cacheBadge');
+            sourceBadge.textContent = data.dataSource === 'live' ? 'Live Data' : 'Mock Data';
+            sourceBadge.className = data.dataSource === 'live' ? 'badge bg-success' : 'badge bg-warning';
+
+            // Update titles
+            document.getElementById('engagementTitle').textContent = `Engagement Metrics for ${data.audience}`;
+            document.getElementById('videosAudienceName').textContent = data.audience;
+
+            // Create charts
+            createEngagementChart(data);
+            createPlatformPerformanceChart(data);
+            createContentTypeChart(data);
+            renderPerformanceSummary(data.performanceSummary);
+            renderTopContent(data.topContent);
+            renderRecommendations(data.recommendations);
+            
+            // Show YouTube videos if available
+            if (data.youtubeData && data.youtubeData.videos) {
+                displayYouTubeVideos(data.youtubeData.videos);
+            }
+
+            analyticsContent.style.display = 'block';
+            emptyState.style.display = 'none';
+        }
+
+        function displayYouTubeVideos(videos) {
+            const videosSection = document.getElementById('youtubeVideosSection');
+            const videosContainer = document.getElementById('youtubeVideos');
+            
+            if (videos && videos.length > 0) {
+                videosSection.style.display = 'block';
+                videosContainer.innerHTML = '';
+                
+                videos.forEach(video => {
+                    const videoElement = document.createElement('div');
+                    videoElement.className = 'col-md-6 col-lg-4 mb-3';
+                    videoElement.innerHTML = `
+                        <div class="card video-card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title" title="${video.title}">${truncateText(video.title, 50)}</h6>
+                                <p class="card-text small text-muted">
+                                    <strong>Channel:</strong> ${truncateText(video.channelTitle, 25)}<br>
+                                    <strong>Views:</strong> ${video.viewCount.toLocaleString()}<br>
+                                    <strong>Likes:</strong> ${video.likeCount.toLocaleString()}<br>
+                                    <strong>Engagement:</strong> ${((video.likeCount / video.viewCount) * 100).toFixed(1)}%
+                                </p>
+                            </div>
+                        </div>
+                    `;
+                    videosContainer.appendChild(videoElement);
+                });
+            } else {
+                videosSection.style.display = 'none';
+            }
+        }
+
+        function truncateText(text, maxLength) {
+            if (text.length <= maxLength) return text;
+            return text.substr(0, maxLength) + '...';
+        }
+
+        function createEngagementChart(data) {
+            const ctx = document.getElementById('engagementChart').getContext('2d');
+            
+            currentCharts.engagement = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.timeLabels,
+                    datasets: [
+                        {
+                            label: 'Engagement Rate (%)',
+                            data: data.engagementRate,
+                            borderColor: '#4361ee',
+                            backgroundColor: 'rgba(67, 97, 238, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Audience Growth (%)',
+                            data: data.audienceGrowth,
+                            borderColor: '#4cc9f0',
+                            backgroundColor: 'rgba(76, 201, 240, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: `Last ${data.timeRange} Days Performance - ${data.audience}`
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${context.parsed.y}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: 'Percentage (%)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createPlatformPerformanceChart(data) {
+            const ctx = document.getElementById('platformPerformanceChart').getContext('2d');
+            
+            currentCharts.platform = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Engagement', 'Reach', 'Growth', 'Content Quality', 'ROI'],
+                    datasets: data.platformPerformance.map((platform, index) => {
+                        const colors = ['#FF0000', '#E1306C', '#000000'];
+                        const platformNames = ['YouTube', 'Instagram', 'TikTok'];
+                        return {
+                            label: platformNames[index],
+                            data: [
+                                platform.engagement,
+                                platform.reach,
+                                platform.growth,
+                                platform.quality,
+                                platform.roi
+                            ],
+                            borderColor: colors[index],
+                            backgroundColor: hexToRgba(colors[index], 0.1),
+                            pointBackgroundColor: colors[index],
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: colors[index]
+                        };
+                    })
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                stepSize: 20
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createContentTypeChart(data) {
+            const ctx = document.getElementById('contentTypeChart').getContext('2d');
+            
+            currentCharts.contentType = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.contentTypePerformance.map(item => item.type),
+                    datasets: [{
+                        label: 'Engagement Rate (%)',
+                        data: data.contentTypePerformance.map(item => item.engagement),
+                        backgroundColor: [
+                            '#4361ee', '#4cc9f0', '#7209b7', '#f72585', '#4895ef', '#3a0ca3'
+                        ],
+                        borderColor: [
+                            '#4361ee', '#4cc9f0', '#7209b7', '#f72585', '#4895ef', '#3a0ca3'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Engagement Rate (%)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderPerformanceSummary(metrics) {
+            const container = document.getElementById('performanceSummary');
+            container.innerHTML = '';
+            
+            metrics.forEach(metric => {
+                const isPositive = metric.change.startsWith('+');
+                const element = document.createElement('div');
+                element.className = 'd-flex justify-content-between align-items-center mb-3';
+                element.innerHTML = `
+                    <div>
+                        <span class="fw-medium">${metric.name}</span>
+                        <small class="text-${isPositive ? 'success' : 'danger'} ms-2">
+                            <i class="fas fa-arrow-${isPositive ? 'up' : 'down'}"></i>
+                            ${metric.change}
+                        </small>
+                    </div>
+                    <span class="badge bg-${metric.badge}">${metric.value}</span>
+                `;
+                container.appendChild(element);
+            });
+        }
+
+        function renderTopContent(content) {
+            const container = document.getElementById('topContent');
+            container.innerHTML = '';
+            
+            content.forEach(item => {
+                const element = document.createElement('div');
+                element.className = 'trend-item';
+                element.innerHTML = `
+                    <div class="d-flex align-items-center">
+                        <i class="fab fa-${item.platform} me-3 fa-lg platform-${item.platform}"></i>
+                        <div class="flex-grow-1">
+                            <strong class="d-block">${item.title}</strong>
+                            <div class="small text-muted">
+                                ${item.metric} • ${item.engagement} engagement
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(element);
+            });
+        }
+
+        function renderRecommendations(recommendations) {
+            const container = document.getElementById('recommendations');
+            container.innerHTML = '';
+            
+            recommendations.forEach(rec => {
+                const element = document.createElement('div');
+                element.className = `alert alert-${rec.type} mb-3`;
+                element.innerHTML = `
+                    <h6 class="alert-heading mb-1">
+                        <i class="fas fa-lightbulb me-1"></i>${rec.title}
+                    </h6>
+                    <p class="mb-0 small">${rec.message}</p>
+                `;
+                container.appendChild(element);
+            });
+        }
+
+        function destroyCharts() {
+            Object.values(currentCharts).forEach(chart => {
+                if (chart && typeof chart.destroy === 'function') {
+                    chart.destroy();
+                }
+            });
+            currentCharts = {};
+        }
+
+        function showLoadingState() {
+            loadingState.style.display = 'block';
+            analyticsContent.style.display = 'none';
+            emptyState.style.display = 'none';
+            exportBtn.disabled = true;
+        }
+
+        function hideLoadingState() {
+            loadingState.style.display = 'none';
+        }
+
+        function refreshData() {
+            if (!currentData) {
+                alert('No data to refresh. Please generate analytics first.');
+                return;
+            }
+
+            fetch('/api/refresh-data')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Data refreshed:', data.message);
+                    loadAnalyticsData(currentData.audience, currentData.timeRange);
+                })
+                .catch(error => {
+                    console.error('Refresh error:', error);
+                    alert('Error refreshing data');
+                });
+        }
+
+        function exportReport() {
+            if (!currentData) return;
+            
+            const reportData = {
+                title: 'Analytics Report',
+                generatedAt: new Date().toISOString(),
+                audience: currentData.audience,
+                timeRange: `${currentData.timeRange} days`,
+                dataSource: currentData.dataSource,
+                data: currentData
+            };
+            
+            const blob = new Blob([JSON.stringify(reportData, null, 2)], {
+                type: 'application/json'
+            });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `analytics_report_${currentData.audience.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+
+        function hexToRgba(hex, alpha) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+    });
+</script>
+{% endblock %}

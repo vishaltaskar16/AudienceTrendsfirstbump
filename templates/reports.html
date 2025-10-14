@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - TrendPulse Pro{% endblock %}
+
+{% block content %}
+<div class="page active">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-file-alt me-2"></i>Reports & Analytics</h2>
+            <p class="text-muted">Generate and access detailed trend reports</p>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Recent Reports</h5>
+                    <button class="btn btn-primary btn-sm"><i class="fas fa-plus me-1"></i> New Report</button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Report Name</th>
+                                    <th>Date Range</th>
+                                    <th>Platforms</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for report in [
+                                    {'name': 'Q3 Trend Analysis', 'description': 'Comprehensive cross-platform report', 'type': 'pdf', 'date': 'Jul 1 - Sep 30', 'platforms': ['IG', 'YT', 'TW'], 'status': 'Completed', 'status_class': 'success'},
+                                    {'name': 'Influencer Impact Report', 'description': 'Top 50 influencers analysis', 'type': 'excel', 'date': 'Oct 1 - Oct 31', 'platforms': ['IG'], 'status': 'Completed', 'status_class': 'success'},
+                                    {'name': 'Sustainability Trends', 'description': 'Eco-friendly content analysis', 'type': 'text', 'date': 'Sep 1 - Oct 15', 'platforms': ['IG', 'YT', 'TW'], 'status': 'Processing', 'status_class': 'warning'},
+                                    {'name': 'Weekly Social Pulse', 'description': 'Platform performance metrics', 'type': 'chart', 'date': 'Oct 16 - Oct 22', 'platforms': ['IG', 'YT', 'TW'], 'status': 'Completed', 'status_class': 'success'},
+                                    {'name': 'Visual Content Analysis', 'description': 'Image and video performance', 'type': 'image', 'date': 'Aug 1 - Oct 31', 'platforms': ['IG'], 'status': 'Scheduled', 'status_class': 'secondary'}
+                                ] %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <i class="fas fa-file-{{ report.type }} text-{{ 'danger' if report.type == 'pdf' else 'success' if report.type == 'excel' else 'primary' if report.type == 'text' else 'info' if report.type == 'chart' else 'warning' }} me-2"></i>
+                                            <div>
+                                                <div class="fw-bold">{{ report.name }}</div>
+                                                <small class="text-muted">{{ report.description }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ report.date }}</td>
+                                    <td>
+                                        {% for platform in report.platforms %}
+                                        <span class="badge rounded-pill text-bg-{{ 'primary' if platform == 'IG' else 'info' if platform == 'YT' else 'success' if platform == 'TW' else 'danger' if platform == 'TT' else 'dark' }} me-1">{{ platform }}</span>
+                                        {% endfor %}
+                                    </td>
+                                    <td><span class="badge bg-{{ report.status_class }}">{{ report.status }}</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" {{ 'disabled' if report.status != 'Completed' }}><i class="fas fa-download"></i></button>
+                                            <button class="btn btn-outline-danger"><i class="fas fa-trash"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">Create New Report</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Report Name</label>
+                        <input type="text" class="form-control" placeholder="Enter report name">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Date Range</label>
+                        <select class="form-select">
+                            <option>Last 7 days</option>
+                            <option>Last 30 days</option>
+                            <option>Last 90 days</option>
+                            <option>Custom range</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Platforms</label>
+                        {% for platform in ['Instagram', 'YouTube'] %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="platform{{ platform }}" {{ 'checked' if platform in ['Instagram', 'Twitter'] }}>
+                            <label class="form-check-label" for="platform{{ platform }}">{{ platform }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Report Type</label>
+                        <select class="form-select">
+                            <option>Trend Analysis</option>
+                            <option>Influencer Impact</option>
+                            <option>Engagement Metrics</option>
+                            <option>Comparative Analysis</option>
+                            <option>Custom Report</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Format</label>
+                        <select class="form-select">
+                            <option>PDF</option>
+                            <option>Excel</option>
+                            <option>PowerPoint</option>
+                            <option>CSV</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary w-100">Generate Report</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

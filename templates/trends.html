@@ -1,0 +1,526 @@
+{% extends "base.html" %}
+
+{% block title %}Trends - TrendPulse Pro{% endblock %}
+
+{% block content %}
+<div class="page active">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-fire me-2"></i>Trend Discovery</h2>
+            <p class="text-muted">Explore emerging trends across all platforms</p>
+        </div>
+    </div>
+    
+    <!-- Quick Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-primary active" data-filter="all">All Platforms</button>
+                        <button class="btn btn-outline-primary" data-filter="youtube">YouTube</button>
+                        <button class="btn btn-outline-primary" data-filter="instagram">Instagram</button>
+                        <button class="btn btn-outline-primary" data-filter="twitter">Twitter</button>
+                        <button class="btn btn-outline-primary" data-filter="tiktok">TikTok</button>
+                        <button class="btn btn-outline-primary" data-timeframe="1">Last 24h</button>
+                        <button class="btn btn-outline-primary" data-timeframe="7">Last 7 days</button>
+                        <button class="btn btn-outline-success" id="refreshTrends">
+                            <i class="fas fa-sync-alt me-2"></i>Refresh Trends
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="loadingIndicator" class="text-center py-4" style="display: none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading trends...</span>
+        </div>
+        <p class="mt-2">Fetching latest trends...</p>
+    </div>
+
+    <div id="trendsContent">
+        <div class="row">
+            <div class="col-md-8">
+                <!-- Main Trend Chart -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">Trending Topics Timeline</h5>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-chart-line me-1"></i>Metrics
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#" data-metric="views">Views</a></li>
+                                <li><a class="dropdown-item" href="#" data-metric="engagement">Engagement</a></li>
+                                <li><a class="dropdown-item" href="#" data-metric="mentions">Mentions</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="trendTimelineChart" height="300"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Category Performance -->
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Trend Performance by Category</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="categoryChart" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <!-- Top Trending Now -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">Top Trending Now</h5>
+                        <span class="badge bg-primary" id="trendCount">5 trends</span>
+                    </div>
+                    <div class="card-body p-0" id="trendingList">
+                        <!-- Dynamic content will be loaded here -->
+                    </div>
+                </div>
+                
+                <!-- Platform Distribution -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Trend Distribution</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="platformDistributionChart" height="200"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Trend Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary" id="setTrendAlert">
+                                <i class="fas fa-bell me-2"></i>Set Trend Alert
+                            </button>
+                            <button class="btn btn-outline-success" id="exportTrends">
+                                <i class="fas fa-download me-2"></i>Export Trends
+                            </button>
+                            <button class="btn btn-outline-info" id="compareTrends">
+                                <i class="fas fa-chart-line me-2"></i>Compare Trends
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Trend Alert Modal -->
+<div class="modal fade" id="trendAlertModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Set Trend Alert</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Trend Keyword</label>
+                    <input type="text" class="form-control" id="alertKeyword" placeholder="Enter trend keyword">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Platform</label>
+                    <select class="form-select" id="alertPlatform">
+                        <option value="all">All Platforms</option>
+                        <option value="youtube">YouTube</option>
+                        <option value="instagram">Instagram</option>
+                        <option value="twitter">Twitter</option>
+                        <option value="tiktok">TikTok</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Threshold</label>
+                    <input type="number" class="form-control" id="alertThreshold" placeholder="Mentions per hour" value="1000">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveAlert">Save Alert</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let trendsChart, categoryChart, distributionChart;
+    let currentFilter = 'all';
+    let currentTimeframe = 7;
+    let currentMetric = 'views';
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeCharts();
+        loadTrendsData();
+        setupEventListeners();
+    });
+
+    function initializeCharts() {
+        // Initialize with empty data, will be updated when data loads
+        const timelineCtx = document.getElementById('trendTimelineChart').getContext('2d');
+        trendsChart = new Chart(timelineCtx, {
+            type: 'line',
+            data: { labels: [], datasets: [] },
+            options: getTimelineChartOptions()
+        });
+
+        const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+        categoryChart = new Chart(categoryCtx, {
+            type: 'bar',
+            data: { labels: [], datasets: [] },
+            options: getCategoryChartOptions()
+        });
+
+        const distributionCtx = document.getElementById('platformDistributionChart').getContext('2d');
+        distributionChart = new Chart(distributionCtx, {
+            type: 'doughnut',
+            data: { labels: [], datasets: [] },
+            options: getDistributionChartOptions()
+        });
+    }
+
+    function setupEventListeners() {
+        // Filter buttons
+        document.querySelectorAll('[data-filter]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.dataset.filter;
+                loadTrendsData();
+            });
+        });
+
+        // Timeframe buttons
+        document.querySelectorAll('[data-timeframe]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('[data-timeframe]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentTimeframe = parseInt(this.dataset.timeframe);
+                loadTrendsData();
+            });
+        });
+
+        // Metric dropdown
+        document.querySelectorAll('[data-metric]').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                currentMetric = this.dataset.metric;
+                updateChartsWithCurrentData();
+            });
+        });
+
+        // Refresh button
+        document.getElementById('refreshTrends').addEventListener('click', loadTrendsData);
+
+        // Action buttons
+        document.getElementById('setTrendAlert').addEventListener('click', showAlertModal);
+        document.getElementById('exportTrends').addEventListener('click', exportTrends);
+        document.getElementById('compareTrends').addEventListener('click', compareTrends);
+        document.getElementById('saveAlert').addEventListener('click', saveAlert);
+    }
+
+    async function loadTrendsData() {
+        showLoading(true);
+        
+        try {
+            const response = await fetch('/api/trends-data', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    filter: currentFilter,
+                    timeframe: currentTimeframe
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch trends data');
+            }
+
+            const data = await response.json();
+            updateUIWithTrendsData(data);
+            
+        } catch (error) {
+            console.error('Error loading trends:', error);
+            showError('Failed to load trends data. Please try again.');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function updateUIWithTrendsData(data) {
+        // Update trending list
+        updateTrendingList(data.trending);
+        
+        // Update charts
+        updateCharts(data);
+        
+        // Update platform distribution
+        updatePlatformDistribution(data.platformDistribution);
+        
+        // Update trend count
+        document.getElementById('trendCount').textContent = `${data.trending.length} trends`;
+    }
+
+    function updateTrendingList(trends) {
+        const container = document.getElementById('trendingList');
+        container.innerHTML = '';
+
+        trends.forEach((trend, index) => {
+            const trendItem = document.createElement('div');
+            trendItem.className = 'trend-item';
+            
+            const rankClass = trend.rank <= 3 ? 'top-3' : '';
+            
+            trendItem.innerHTML = `
+                <span class="trend-rank ${rankClass}">${trend.rank}</span>
+                <div class="d-flex justify-content-between align-items-start w-100">
+                    <div>
+                        <strong>${trend.name}</strong>
+                        <div class="small text-muted">
+                            <i class="fab fa-${trend.platform} me-1"></i>${trend.platform.charAt(0).toUpperCase() + trend.platform.slice(1)} • ${trend.posts} posts
+                        </div>
+                    </div>
+                    <span class="badge bg-success">+${trend.growth}</span>
+                </div>
+            `;
+            
+            container.appendChild(trendItem);
+        });
+    }
+
+    function updateCharts(data) {
+        // Store current data for metric changes
+        window.currentTrendsData = data;
+
+        updateChartsWithCurrentData();
+    }
+
+    function updateChartsWithCurrentData() {
+        const data = window.currentTrendsData;
+        if (!data) return;
+
+        // Update timeline chart
+        updateTimelineChart(data.timeline);
+        
+        // Update category chart
+        updateCategoryChart(data.categories);
+    }
+
+    function updateTimelineChart(timelineData) {
+        const datasets = timelineData.map(trend => ({
+            label: trend.name,
+            data: currentMetric === 'views' ? trend.views : 
+                  currentMetric === 'engagement' ? trend.engagement : 
+                  trend.mentions,
+            borderColor: trend.color,
+            backgroundColor: `${trend.color}20`,
+            tension: 0.3,
+            fill: true
+        }));
+
+        trendsChart.data.labels = timelineData[0]?.timeLabels || [];
+        trendsChart.data.datasets = datasets;
+        trendsChart.update();
+    }
+
+    function updateCategoryChart(categories) {
+        categoryChart.data.labels = categories.map(c => c.name);
+        categoryChart.data.datasets = [{
+            label: 'Trend Score',
+            data: categories.map(c => c.score),
+            backgroundColor: '#4361ee'
+        }];
+        categoryChart.update();
+    }
+
+    function updatePlatformDistribution(distribution) {
+        const platforms = Object.keys(distribution);
+        const values = Object.values(distribution);
+        const colors = ['#FF0000', '#E1306C', '#1DA1F2', '#000000', '#0A66C2'];
+
+        distributionChart.data.labels = platforms.map(p => p.charAt(0).toUpperCase() + p.slice(1));
+        distributionChart.data.datasets = [{
+            data: values,
+            backgroundColor: colors
+        }];
+        distributionChart.update();
+    }
+
+    function showLoading(show) {
+        document.getElementById('loadingIndicator').style.display = show ? 'block' : 'none';
+        document.getElementById('trendsContent').style.display = show ? 'none' : 'block';
+    }
+
+    function showError(message) {
+        // You can implement a toast or alert system here
+        alert(message);
+    }
+
+    function showAlertModal() {
+        const modal = new bootstrap.Modal(document.getElementById('trendAlertModal'));
+        modal.show();
+    }
+
+    function saveAlert() {
+        const keyword = document.getElementById('alertKeyword').value;
+        const platform = document.getElementById('alertPlatform').value;
+        const threshold = document.getElementById('alertThreshold').value;
+
+        if (!keyword) {
+            alert('Please enter a trend keyword');
+            return;
+        }
+
+        // Here you would typically send this to your backend
+        console.log('Saving alert:', { keyword, platform, threshold });
+        
+        // Show success message
+        alert(`Alert set for "${keyword}" on ${platform} with threshold of ${threshold} mentions/hour`);
+        
+        // Close modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('trendAlertModal'));
+        modal.hide();
+    }
+
+    function exportTrends() {
+        // Implement export functionality
+        const data = window.currentTrendsData;
+        if (!data) {
+            alert('No data to export');
+            return;
+        }
+
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `trends-export-${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function compareTrends() {
+        // Implement trend comparison functionality
+        alert('Trend comparison feature coming soon!');
+    }
+
+    // Chart configuration functions
+    function getTimelineChartOptions() {
+        return {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Metric Value'
+                    }
+                }
+            },
+            interaction: {
+                intersect: false,
+                mode: 'nearest'
+            }
+        };
+    }
+
+    function getCategoryChartOptions() {
+        return {
+            responsive: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Trend Score'
+                    }
+                }
+            }
+        };
+    }
+
+    function getDistributionChartOptions() {
+        return {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        };
+    }
+</script>
+
+<style>
+.trend-item {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid #e9ecef;
+    transition: background-color 0.2s;
+}
+
+.trend-item:hover {
+    background-color: #f8f9fa;
+}
+
+.trend-item:last-child {
+    border-bottom: none;
+}
+
+.trend-rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background-color: #6c757d;
+    color: white;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.trend-rank.top-3 {
+    background-color: #4361ee;
+}
+
+.trend-rank.top-3:nth-child(1) { background-color: #ffd700; }
+.trend-rank.top-3:nth-child(2) { background-color: #c0c0c0; }
+.trend-rank.top-3:nth-child(3) { background-color: #cd7f32; }
+</style>
+{% endblock %}

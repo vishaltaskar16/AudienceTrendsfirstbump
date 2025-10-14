@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Dashboard Page -->
+<div class="page active">
+    <!-- AI Insights Section -->
+    <div class="ai-insight">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h3><i class="fas fa-robot me-2"></i> AI Trend Analysis</h3>
+                <p id="ai-insight-text" class="mb-0">Loading AI insights...</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <button class="btn btn-light" id="refresh-ai">
+                    <i class="fas fa-sync-alt me-1"></i> Refresh Insights
+                </button>
+                <button class="btn btn-primary" id="refresh-dashboard">
+                    <i class="fas fa-redo me-1"></i> Refresh Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="row mb-4" id="stats-overview">
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, var(--instagram), #C13584);">
+                <i class="fab fa-instagram"></i>
+                <h3 id="instagram-engagements">-</h3>
+                <p>Instagram Engagements</p>
+                <small class="stats-change" id="instagram-growth"></small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, var(--twitter), #1A91DA);">
+                <i class="fab fa-twitter"></i>
+                <h3 id="twitter-mentions">-</h3>
+                <p>Twitter Mentions</p>
+                <small class="stats-change" id="twitter-growth"></small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, var(--youtube), #CC0000);">
+                <i class="fab fa-youtube"></i>
+                <h3 id="youtube-views">-</h3>
+                <p>YouTube Views</p>
+                <small class="stats-change" id="youtube-growth"></small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, var(--whatsapp), #25D366);">
+                <i class="fab fa-whatsapp"></i>
+                <h3 id="whatsapp-shares">-</h3>
+                <p>WhatsApp Shares</p>
+                <small class="stats-change" id="whatsapp-growth"></small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            <a href="/audience-insights" class="btn btn-primary btn-lg w-100 mb-2">
+                                <i class="fas fa-users me-2"></i>Audience Insights
+                            </a>
+                            <small class="text-muted">Analyze target audience behavior</small>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <a href="/trends" class="btn btn-success btn-lg w-100 mb-2">
+                                <i class="fas fa-fire me-2"></i>Trend Discovery
+                            </a>
+                            <small class="text-muted">Explore emerging trends</small>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <a href="/analytics" class="btn btn-info btn-lg w-100 mb-2">
+                                <i class="fas fa-chart-bar me-2"></i>Advanced Analytics
+                            </a>
+                            <small class="text-muted">Deep performance analysis</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Content -->
+    <div class="row">
+        <!-- Left Column -->
+        <div class="col-lg-8">
+            <!-- Trend Chart -->
+            <div class="card mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Trend Performance Overview</h5>
+                    <small class="text-muted" id="chart-last-updated">Loading...</small>
+                </div>
+                <div class="card-body">
+                    <canvas id="trendChart" height="250"></canvas>
+                </div>
+            </div>
+
+            <!-- Platform Performance -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <h5 class="card-title mb-0">Platform Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="platformChart" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <h5 class="card-title mb-0">Audience Demographics</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="demographicChart" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-lg-4">
+            <!-- Recent Activity -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">Recent Activity</h5>
+                </div>
+                <div class="card-body p-0" id="recent-activity">
+                    <div class="text-center p-3">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">Performance Metrics</h5>
+                </div>
+                <div class="card-body" id="performance-metrics">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Status -->
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">System Status</h5>
+                </div>
+                <div class="card-body" id="system-status">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Global chart instances
+    let trendChart, platformChart, demographicChart;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDashboardData();
+        setupEventListeners();
+    });
+
+    function loadDashboardData() {
+        showLoadingState();
+        
+        // Load stats and charts in parallel
+        Promise.all([
+            fetch('/api/dashboard-stats').then(r => r.json()),
+            fetch('/api/dashboard-charts').then(r => r.json()),
+            fetch('/api/ai-insights').then(r => r.json())
+        ]).then(([stats, charts, aiInsights]) => {
+            updateStats(stats);
+            updateCharts(charts);
+            updateAIInsights(aiInsights);
+            updateSidebarContent(stats, charts);
+            updateLastUpdated();
+        }).catch(error => {
+            console.error('Error loading dashboard data:', error);
+            showErrorState();
+        });
+    }
+
+    function updateStats(stats) {
+        // Update YouTube stats
+        if (stats.youtube) {
+            document.getElementById('youtube-views').textContent = formatNumber(stats.youtube.total_views);
+            document.getElementById('youtube-growth').innerHTML = 
+                `<i class="fas fa-arrow-up me-1"></i>+${stats.youtube.growth}%`;
+        }
+
+        // Update platform stats
+        if (stats.platforms) {
+            if (stats.platforms.instagram) {
+                document.getElementById('instagram-engagements').textContent = formatNumber(stats.platforms.instagram.engagements);
+                document.getElementById('instagram-growth').innerHTML = 
+                    `<i class="fas fa-arrow-up me-1"></i>+${stats.platforms.instagram.growth}%`;
+            }
+            if (stats.platforms.twitter) {
+                document.getElementById('twitter-mentions').textContent = formatNumber(stats.platforms.twitter.mentions);
+                document.getElementById('twitter-growth').innerHTML = 
+                    `<i class="fas fa-arrow-up me-1"></i>+${stats.platforms.twitter.growth}%`;
+            }
+            if (stats.platforms.whatsapp) {
+                document.getElementById('whatsapp-shares').textContent = formatNumber(stats.platforms.whatsapp.shares);
+                document.getElementById('whatsapp-growth').innerHTML = 
+                    `<i class="fas fa-arrow-up me-1"></i>+${stats.platforms.whatsapp.growth}%`;
+            }
+        }
+    }
+
+    function updateCharts(charts) {
+        // Destroy existing charts if they exist
+        if (trendChart) trendChart.destroy();
+        if (platformChart) platformChart.destroy();
+        if (demographicChart) demographicChart.destroy();
+
+        // Trend Chart
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        trendChart = new Chart(trendCtx, {
+            type: 'line',
+            data: charts.trend_performance,
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Performance Score'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Platform Chart
+        const platformCtx = document.getElementById('platformChart').getContext('2d');
+        platformChart = new Chart(platformCtx, {
+            type: 'doughnut',
+            data: charts.platform_distribution,
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+
+        // Demographic Chart
+        const demographicCtx = document.getElementById('demographicChart').getContext('2d');
+        demographicChart = new Chart(demographicCtx, {
+            type: 'bar',
+            data: charts.demographics,
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Percentage (%)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function updateAIInsights(aiInsights) {
+        document.getElementById('ai-insight-text').textContent = aiInsights.insight;
+    }
+
+    function updateSidebarContent(stats, charts) {
+        // Recent Activity
+        if (stats.recent_activity) {
+            const activityHtml = stats.recent_activity.map(activity => `
+                <div class="trend-item">
+                    <div class="d-flex align-items-center">
+                        <i class="fab fa-${activity.icon} text-${activity.color} me-3 fa-lg"></i>
+                        <div class="flex-grow-1">
+                            <div class="fw-bold">${activity.text}</div>
+                            <small class="text-muted">${activity.time}</small>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('recent-activity').innerHTML = activityHtml;
+        }
+
+        // Performance Metrics
+        if (stats.growth_metrics) {
+            const metricsHtml = Object.entries(stats.growth_metrics).map(([key, metric]) => `
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>${formatMetricName(key)}</span>
+                    <div class="text-end">
+                        <div class="fw-bold">${metric.value}</div>
+                        <small class="text-${metric.trend === 'up' ? 'success' : 'danger'}">
+                            <i class="fas fa-arrow-${metric.trend} me-1"></i>${metric.change}
+                        </small>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('performance-metrics').innerHTML = metricsHtml;
+        }
+
+        // System Status
+        if (stats.system_status) {
+            const statusHtml = stats.system_status.map(system => `
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span>${system.name}</span>
+                    <span class="badge bg-${system.color}">
+                        <i class="fas fa-${system.icon} me-1"></i>${system.status.charAt(0).toUpperCase() + system.status.slice(1)}
+                    </span>
+                </div>
+            `).join('');
+            document.getElementById('system-status').innerHTML = statusHtml;
+        }
+    }
+
+    function setupEventListeners() {
+        // Refresh AI Insights
+        document.getElementById('refresh-ai').addEventListener('click', function() {
+            const btn = this;
+            const originalText = btn.innerHTML;
+            
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Refreshing...';
+            btn.disabled = true;
+            
+            fetch('/api/ai-insights')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('ai-insight-text').textContent = data.insight;
+                    showNotification('AI insights updated successfully!', 'success');
+                })
+                .catch(error => {
+                    console.error('Error refreshing AI insights:', error);
+                    showNotification('Failed to refresh insights', 'error');
+                })
+                .finally(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                });
+        });
+
+        // Refresh Dashboard
+        document.getElementById('refresh-dashboard').addEventListener('click', function() {
+            const btn = this;
+            const originalText = btn.innerHTML;
+            
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Refreshing...';
+            btn.disabled = true;
+            
+            loadDashboardData();
+            
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                showNotification('Dashboard refreshed successfully!', 'success');
+            }, 2000);
+        });
+    }
+
+    function showLoadingState() {
+        document.getElementById('ai-insight-text').textContent = 'Loading AI insights...';
+        document.querySelectorAll('#stats-overview h3').forEach(el => el.textContent = '-');
+        document.querySelectorAll('.stats-change').forEach(el => el.innerHTML = '');
+    }
+
+    function showErrorState() {
+        document.getElementById('ai-insight-text').textContent = 'Error loading insights. Please try again.';
+        showNotification('Failed to load dashboard data', 'error');
+    }
+
+    function updateLastUpdated() {
+        const now = new Date();
+        document.getElementById('chart-last-updated').textContent = 
+            `Last updated: ${now.toLocaleTimeString()}`;
+    }
+
+    function formatNumber(num) {
+        if (num >= 1000000) {
+            return (num / 1000000).toFixed(1) + 'M';
+        } else if (num >= 1000) {
+            return (num / 1000).toFixed(1) + 'K';
+        }
+        return num.toString();
+    }
+
+    function formatMetricName(key) {
+        const names = {
+            'total_reach': 'Total Reach',
+            'engagement_rate': 'Engagement Rate',
+            'content_shares': 'Content Shares',
+            'new_followers': 'New Followers'
+        };
+        return names[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    }
+
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        notification.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.remove();
+            }
+        }, 5000);
+    }
+</script>
+{% endblock %}
