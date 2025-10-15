@@ -12,12 +12,12 @@ import re
 app = Flask(__name__)
 app.secret_key = os.getenv('SECRET_KEY', 'fallback-secret-key')
 
-@app.after_request
-def after_request(response):
-    response.headers.add('Access-Control-Allow-Origin', '*')
-    response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
-    response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
-    return response
+# @app.after_request
+# def after_request(response):
+#     response.headers.add('Access-Control-Allow-Origin', '*')
+#     response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+#     response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
+#     return response
 
 # Simple user database
 users = {
@@ -1594,15 +1594,15 @@ def generate_fallback_chart_data():
     }
 
 # Netlify serverless compatibility
-def handler(event, context):
-    from flask import Request
-    from flask import jsonify
+# def handler(event, context):
+#     from flask import Request
+#     from flask import jsonify
     
-    # This would be handled by Netlify Functions in production
-    return {
-        'statusCode': 200,
-        'body': json.dumps({'message': 'Flask app running on Netlify'})
-    }
+#     # This would be handled by Netlify Functions in production
+#     return {
+#         'statusCode': 200,
+#         'body': json.dumps({'message': 'Flask app running on Netlify'})
+#     }
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
